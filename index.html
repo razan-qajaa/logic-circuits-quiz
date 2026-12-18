@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الدارات المنطقية — نماذج امتحانية تفاعلية</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--tx:#17202a;--mut:#667;--pri:#0a7ea4;--ok:#1b9a59;--no:#d64545;--bd:#dde3e8}
+@media(prefers-color-scheme:dark){:root{--bg:#10161c;--card:#1a232c;--tx:#e8edf1;--mut:#9aa8b4;--pri:#38b6e0;--bd:#2c3945}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 Tahoma,"Segoe UI",sans-serif}
+.w{max-width:820px;margin:auto;padding:16px}h1{font-size:1.5rem;margin:.4em 0}h2{font-size:1.1rem;margin:1.4em 0 .5em}
+.sub{color:var(--mut);margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}
+button{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:9px 14px}
+button:hover{border-color:var(--pri)}.p{background:var(--pri);color:#fff;border-color:var(--pri)}
+.mc{text-align:right;width:100%}.mc b{display:block;font-size:1.1rem}.bar{height:7px;background:var(--bd);border-radius:9px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--pri);transition:width .3s}.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.top{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}.top .bar{flex:1;margin:0}
+.qi{width:100%;background:#fff;border-radius:10px;display:block;border:1px solid var(--bd)}
+.opts{display:flex;gap:8px;margin:12px 0;direction:ltr}.opts button{flex:1;font-size:1.15rem;font-weight:700;padding:14px 4px}
+.opts .ok{background:var(--ok);color:#fff;border-color:var(--ok)}.opts .no{background:var(--no);color:#fff;border-color:var(--no)}
+.opts button:disabled{cursor:default;opacity:1}.opts button:disabled:not(.ok):not(.no){opacity:.45}
+.res{padding:10px 14px;border-radius:10px;margin:8px 0;font-weight:700}.res.ok{background:#1b9a5922;color:var(--ok)}.res.no{background:#d6454522;color:var(--no)}
+.nav{display:flex;justify-content:space-between;gap:8px;margin-top:12px}.ex{margin-top:8px}.ex small{color:var(--mut)}
+.big{font-size:2.6rem;font-weight:800;text-align:center;margin:10px 0}.tag{font-size:.8rem;color:var(--mut)}
+a.l{color:var(--pri);font-size:.85rem}
+</style></head><body><div class="w" id="app"></div>
+<script src="data.js"></script>
+<script>
+const D=window.DATA,$=document.getElementById('app'),PN={A:'صح / خطأ',B:'مفاهيم',C:'دارات وأشكال',D:'تصميم وحسابات'};
+let S={},Q=[],i=0,title='',K='lc_ans_v1';
+try{S=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const key=q=>q.m+'-'+q.n,mods=[1,2,3,4,5,6];
+const shuf=a=>{a=a.slice();for(let j=a.length-1;j>0;j--){const k=Math.random()*(j+1)|0;[a[j],a[k]]=[a[k],a[j]]}return a};
+let F={parts:new Set(),sess:new Set(),shuffle:false};
+function home(){
+ const cards=mods.map(m=>{const qs=D.filter(q=>q.m==m),d=qs.filter(q=>S[key(q)]),ok=d.filter(q=>S[key(q)]==q.c).length;
+  return `<button class="card mc" onclick="start(${m})"><b>${m==6?'النموذج الشامل (6)':'النموذج '+m}</b><span class="tag">${qs.length} سؤال · أُجيب ${d.length} · صحيح ${ok}</span><div class="bar"><i style="width:${d.length/qs.length*100}%"></i></div></button>`}).join('');
+ const chip=(g,v,t)=>`<button class="chip ${F[g].has(v)?'on':''}" onclick="tg('${g}','${v}')">${t}</button>`;
+ const wrong=D.filter(q=>S[key(q)]&&S[key(q)]!=q.c).length;
+ $.innerHTML=`<h1>الدارات المنطقية — نماذج امتحانية</h1><p class="sub">250 سؤالاً من 6 نماذج، لكل سؤال الجواب الصحيح مع الشرح بعد الاختيار.</p>
+ <h2>اختر نموذجاً</h2><div class="grid">${cards}</div>
+ <h2>تدريب مخصص</h2><div class="card"><div class="tag">الجزء</div><div class="chips">${'ABCD'.split('').map(p=>chip('parts',p,PN[p])).join('')}</div>
+ <div class="tag" style="margin-top:10px">الجلسة</div><div class="chips">${[1,2,3,4,5,6,7,8].map(s=>chip('sess',s,'S'+s)).join('')}</div>
+ <p><label><input type="checkbox" ${F.shuffle?'checked':''} onchange="F.shuffle=this.checked"> ترتيب عشوائي</label></p>
+ <button class="p" onclick="custom()">ابدأ التدريب</button> <button onclick="mist()" ${wrong?'':'disabled'}>مراجعة أخطائي (${wrong})</button></div>
+ <p><button onclick="if(confirm('مسح كل التقدّم؟')){S={};save();home()}">مسح التقدّم</button></p>`}
+function tg(g,v){v=g=='sess'?+v:v;F[g].has(v)?F[g].delete(v):F[g].add(v);home()}
+function run(list,t){if(!list.length){alert('لا توجد أسئلة مطابقة');return}Q=list;i=0;title=t;show()}
+const start=m=>{const l=D.filter(q=>q.m==m);const f=l.findIndex(q=>!S[key(q)]);run(l,m==6?'النموذج الشامل':'النموذج '+m);if(f>0){i=f;show()}};
+const custom=()=>{let l=D.filter(q=>(!F.parts.size||F.parts.has(q.p))&&(!F.sess.size||F.sess.has(q.s)));run(F.shuffle?shuf(l):l,'تدريب مخصص')};
+const mist=()=>run(D.filter(q=>S[key(q)]&&S[key(q)]!=q.c),'أخطائي');
+function show(){
+ const q=Q[i],k=key(q),a=S[k],tf=q.p=='A',L=tf?['A','B']:['A','B','C','D'],lab={A:tf?'صح':'A',B:tf?'خطأ':'B',C:'C',D:'D'};
+ $.innerHTML=`<div class="top"><button onclick="home()">☰</button><div class="bar"><i style="width:${(i+1)/Q.length*100}%"></i></div><span class="tag">${i+1}/${Q.length}</span></div>
+ <div class="tag">${title} · سؤال ${q.n} · ${PN[q.p]}${q.s?' · الجلسة S'+q.s:''}</div>
+ <img class="qi" src="${q.img}" alt="سؤال ${q.n}">
+ <div class="opts">${L.map(c=>`<button data-c="${c}" ${a?'disabled':''} class="${a?(c==q.c?'ok':c==a?'no':''):''}" onclick="pick('${c}')">${lab[c]}</button>`).join('')}</div>
+ ${a?`<div class="res ${a==q.c?'ok':'no'}">${a==q.c?'✔ إجابة صحيحة':'✘ إجابة خاطئة — الصحيح: '+lab[q.c]+' ('+q.c+')'}</div><div class="ex"><small>الشرح والحل:</small><img class="qi" src="${q.ex}" alt="شرح"></div>`:''}
+ <div class="nav"><button onclick="go(-1)" ${i?'':'disabled'}>→ السابق</button>${i<Q.length-1?`<button class="p" onclick="go(1)">التالي ←</button>`:`<button class="p" onclick="fin()">إنهاء</button>`}</div>`;
+ scrollTo(0,0)}
+function pick(c){const q=Q[i];if(S[key(q)])return;S[key(q)]=c;save();show();scrollTo(0,document.querySelector('.res').offsetTop-80)}
+const go=d=>{i+=d;show()};
+function fin(){const ok=Q.filter(q=>S[key(q)]==q.c).length,an=Q.filter(q=>S[key(q)]).length,w=Q.map((q,j)=>[q,j]).filter(([q])=>S[key(q)]&&S[key(q)]!=q.c);
+ $.innerHTML=`<h1>${title}</h1><div class="big">${ok} / ${Q.length}</div><p class="sub" style="text-align:center">أُجيب ${an} سؤالاً · ${Q.length?Math.round(ok/Q.length*100):0}%</p>
+ <h2>الأسئلة الخاطئة (${w.length})</h2><div class="chips">${w.map(([q,j])=>`<button onclick="i=${j};show()">س ${q.n}</button>`).join('')||'<span class="tag">لا أخطاء 🎉</span>'}</div>
+ <p><button class="p" onclick="home()">الرئيسية</button> <button onclick="i=0;show()">مراجعة من البداية</button></p>`}
+document.addEventListener('keydown',e=>{if(!Q.length||!document.querySelector('.opts'))return;const k=e.key.toUpperCase();
+ if('ABCD'.includes(k)&&k.length==1){const b=document.querySelector(`[data-c="${k}"]`);b&&!b.disabled&&b.click()}
+ else if(k=='ARROWLEFT'||k=='ENTER'){const n=document.querySelector('.nav .p');n&&n.click()}else if(k=='ARROWRIGHT'&&i)go(-1)});
+home();
+</script></body></html>
